@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>三角洲行动 - 擂台战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            background: #000;
+            font-family: Arial, sans-serif;
+        }
+        #gameWrapper {
+            position: relative;
+            width: 1200px;
+            height: 600px;
+            margin: 0 auto;
+        }
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            border: 3px solid #A8D4FF;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 100, 200, 0.2);
+        }
+        @media (max-width: 1200px) {
+            #gameWrapper {
+                width: 100vw;
+                height: calc(100vw * 0.5);
+            }
+        }
+        #ui {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 50px;
+            z-index: 10;
+        }
+        .playerInfo {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+        .playerInfo h3 {
+            margin: 0 0 10px 0;
+            font-size: 20px;
+        }
+        .knockbackBar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        .knockbackFill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #FFEB3B, #F44336);
+            transition: width 0.2s;
+        }
+        .cdInfo {
+            font-size: 12px;
+            color: #aaa;
+            margin: 5px 0;
+        }
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 50px 100px;
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            display: none;
+            z-index: 50;
+        }
+        #gameOver h2 {
+            font-size: 48px;
+            margin: 0 0 20px 0;
+        }
+        #gameOver button {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #4CAF50;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+        }
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 12px;
+        }
+        #lobbyScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        #lobbyScreen h1 {
+            color: white;
+            font-size: 48px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        .lobbyButton {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+        .lobbyButton:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+        .lobbyButton.secondary {
+            background: #2196F3;
+        }
+        .lobbyButton.secondary:hover {
+            background: #1976D2;
+        }
+        #roomCodeInput {
+            padding: 15px;
+            font-size: 20px;
+            border: 2px solid #4CAF50;
+            border-radius: 10px;
+            text-align: center;
+            width: 200px;
+            margin: 10px;
+            text-transform: uppercase;
+        }
+        #roomCodeDisplay {
+            color: #FFD700;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px;
+            letter-spacing: 5px;
+        }
+        .playerStatus {
+            color: white;
+            font-size: 18px;
+            margin: 10px;
+        }
+        .playerStatus.ready {
+            color: #4CAF50;
+        }
+        .playerStatus.waiting {
+            color: #FF9800;
+        }
+        #characterSelect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        #characterSelect h1 {
+            color: white;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        .selectContainer {
+            display: flex;
+            gap: 100px;
+        }
+        .playerSelect {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+        }
+        .playerSelect h2 {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .playerSelect > p {
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+        .characterOptions {
+            display: flex;
+            gap: 20px;
+        }
+        .characterCard {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            width: 180px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+        .characterCard:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .characterCard.selected {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+        .charPreview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            border: 3px solid white;
+        }
+        .characterCard h3 {
+            color: white;
+            margin: 0 0 10px 0;
+            font-size: 20px;
+        }
+        .characterCard p {
+            color: #aaa;
+            font-size: 11px;
+            margin: 5px 0;
+        }
+        .selectStatus {
+            color: #FFD700;
+            font-size: 16px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div class="playerInfo">
+            <h3 style="color: #FF6B6B;">威龙 (P1)</h3>
+            <div class="knockbackBar"><div class="knockbackFill" id="p1Bar"></div></div>
+            <div class="cdInfo"><span id="p1skill1Name">磁吸炸弹</span>: <span id="p1cd1">0</span>s</div>
+            <div class="cdInfo"><span id="p1skill2Name">喷气</span>: <span id="p1cd2">0</span>s</div>
+            <div class="cdInfo"><span id="p1skill3Name">虎蹲炮</span>: <span id="p1cd3">0</span>s</div>
+        </div>
+        <div class="playerInfo">
+            <h3 style="color: #4FC3F7;">深蓝 (P2)</h3>
+            <div class="knockbackBar"><div class="knockbackFill" id="p2Bar"></div></div>
+            <div class="cdInfo"><span id="p2skill1Name">铁丝网</span>: <span id="p2cd1">0</span>s</div>
+            <div class="cdInfo"><span id="p2skill2Name">钩爪</span>: <span id="p2cd2">0</span>s</div>
+            <div class="cdInfo"><span id="p2skill3Name">盾牌</span>: <span id="p2cd3">0</span>s</div>
+        </div>
+    </div>
+    
+    <div id="gameWrapper" style="position: relative; width: 1200px; height: 600px; max-width: 100vw; max-height: 100vh;">
+            <canvas id="gameCanvas" width="1200" height="600" style="width: 100%; height: 100%;"></canvas>
+        </div>
+    
+    <div id="gameOver">
+        <h2 id="winner"></h2>
+        <button onclick="restartGame()">重新开始</button>
+    </div>
+    
+    <div id="lobbyScreen">
+            <h1>三角洲行动 - 联机版</h1>
+            <div id="lobbyMain">
+                <button class="lobbyButton" onclick="createRoom()">创建房间</button>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="text" id="roomCodeInput" placeholder="输入房间代码" maxlength="6">
+                    <button class="lobbyButton secondary" onclick="joinRoom()">加入房间</button>
+                </div>
+                <button class="lobbyButton" onclick="startLocalGame()" style="background: #9C27B0;">本地双人对战</button>
+            </div>
+            <div id="roomWait" style="display: none; flex-direction: column; align-items: center;">
+                <p style="color: white; font-size: 24px;">房间代码:</p>
+                <div id="roomCodeDisplay"></div>
+                <div id="playerStatuses"></div>
+            </div>
+        </div>
+        <div id="characterSelect">
+            <h1>选择角色</h1>
+            <div class="selectContainer">
+            <div class="playerSelect" id="player1Select">
+                <h2>P1 玩家</h2>
+                <p>A/D移动 | W跳跃(可双跳) | S防护 | 空格普攻 | 123技能</p>
+                <div class="characterOptions" id="p1Options">
+                    <div class="characterCard selected" data-char="威龙" onclick="selectCharacter(1, '威龙')">
+                        <div class="charPreview" style="background: #FF6B6B;"></div>
+                        <h3>威龙</h3>
+                        <p>磁吸炸弹 | 喷气 | 虎蹲炮</p>
+                    </div>
+                    <div class="characterCard" data-char="深蓝" onclick="selectCharacter(1, '深蓝')">
+                        <div class="charPreview" style="background: #4FC3F7;"></div>
+                        <h3>深蓝</h3>
+                        <p>铁丝网 | 钩爪 | 盾牌</p>
+                    </div>
+                    <div class="characterCard" data-char="银翼" onclick="selectCharacter(1, '银翼')">
+                        <div class="charPreview" style="background: #C0C0C0;"></div>
+                        <h3>银翼</h3>
+                        <p>EMP | 飞鸟 | 硬控</p>
+                    </div>
+                </div>
+                <button class="lobbyButton" onclick="markPlayerReady(1)" id="p1ReadyBtn">确认角色</button>
+                <p class="selectStatus" id="p1Status">等待选择...</p>
+            </div>
+            <div class="playerSelect" id="player2Select">
+                <h2>P2 玩家</h2>
+                <p>J/L移动 | I跳跃(可双跳) | K防护 | Enter普攻 | 123技能</p>
+                <div class="characterOptions" id="p2Options">
+                    <div class="characterCard selected" data-char="深蓝" onclick="selectCharacter(2, '深蓝')">
+                        <div class="charPreview" style="background: #4FC3F7;"></div>
+                        <h3>深蓝</h3>
+                        <p>铁丝网 | 钩爪 | 盾牌</p>
+                    </div>
+                    <div class="characterCard" data-char="威龙" onclick="selectCharacter(2, '威龙')">
+                        <div class="charPreview" style="background: #FF6B6B;"></div>
+                        <h3>威龙</h3>
+                        <p>磁吸炸弹 | 喷气 | 虎蹲炮</p>
+                    </div>
+                    <div class="characterCard" data-char="银翼" onclick="selectCharacter(2, '银翼')">
+                        <div class="charPreview" style="background: #C0C0C0;"></div>
+                        <h3>银翼</h3>
+                        <p>EMP | 飞鸟 | 硬控</p>
+                    </div>
+                </div>
+                <button class="lobbyButton" onclick="markPlayerReady(2)" id="p2ReadyBtn">确认角色</button>
+                <p class="selectStatus" id="p2Status">等待选择...</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="controls">
+        <h4>操作说明</h4>
+        <div id="p1Controls"></div>
+        <div id="p2Controls"></div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let socket = null;
+        let currentRoom = null;
+        let myPlayerIndex = null;
+        let isOnlineGame = false;
+        let isHost = false;
+        let remoteGameState = null;
+        let inputBuffer = [];
+        
+        const GRAVITY = 0.4;
+        const JUMP_FORCE = -12;
+        const MOVE_SPEED = 4;
+        const MAX_KNOCKBACK = 200;
+        const STAGE_WIDTH = 1200;
+        const STAGE_HEIGHT = 600;
+        const GROUND_HEIGHT = 80;
+        
+        let gameRunning = false;
+        let winner = null;
+        
+        class Player {
+            constructor(x, y, color, name, controls, facingRight = true) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 70;
+                this.color = color;
+                this.name = name;
+                this.controls = controls;
+                this.velX = 0;
+                this.velY = 0;
+                this.onGround = false;
+                this.jumps = 0;
+                this.maxJumps = 2;
+                this.knockback = 0;
+                this.isBlocking = false;
+                this.blockTimer = 0;
+                this.isKnockedDown = false;
+                this.knockDownTimer = 0;
+                this.isFatigued = false;
+                this.fatigueTimer = 0;
+                
+                this.attackTimer = 0;
+                this.attackInterval = 500;
+                this.isAttacking = false;
+                this.attackDir = 1;
+                
+                this.skillCDs = { skill1: 0, skill2: 0, skill3: 0 };
+                this.skillTimers = { skill1: 0, skill2: 0, skill3: 0 };
+                
+                this.facingRight = facingRight;
+                this.downedShieldBuff = 0;
+                this.downedShieldBuffTimer = 0;
+                
+                this.isShieldActive = false;
+                this.shieldHoldTimer = 0;
+                this.shieldDuration = 0;
+                
+                this.isJetpacking = false;
+                this.jetpackTimer = 0;
+                
+                this.projectiles = [];
+                this.wireFence = null;
+                
+                this.isHurt = false;
+                this.hurtTimer = 0;
+                this.attackDirection = true;
+                this.attackAnimationTimer = 0;
+                this.jumpKeyPressed = false;
+                
+                if (this.name === '威龙') {
+                    this.skillCDs.skill3 = 25000;
+                } else if (this.name === '深蓝') {
+                    this.skillCDs.skill3 = 20000;
+                } else if (this.name === '银翼') {
+                    this.skillCDs.skill3 = 25000;
+                }
+                
+                this.isEMPEffected = false;
+                this.EMPtimer = 0;
+                this.cannotAttackTimer = 0;
+                this.isSlowed = false;
+                this.slowTimer = 0;
+                
+                this.bird = null;
+                this.isControllingBird = false;
+                
+                this.isStunned = false;
+                this.stunTimer = 0;
+                this.stunCount = 0;
+                this.lastStunTime = 0;
+                this.stunCooldown = 3000;
+                this.stunDuration = 1000;
+                this.maxStunCount = 5;
+                this.ultimateActive = false;
+            }
+            
+            update(keys, otherPlayer, deltaTime) {
+                if (this.isKnockedDown) {
+                    this.knockDownTimer -= deltaTime;
+                    if (this.knockDownTimer <= 0) {
+                        this.isKnockedDown = false;
+                        this.knockDownTimer = 0;
+                    }
+                    if (!this.isKnockedDown) {
+                        this.velY = JUMP_FORCE * 0.5;
+                    }
+                    return;
+                }
+                
+                if (this.isFatigued) {
+                    this.fatigueTimer -= deltaTime;
+                    if (this.fatigueTimer <= 0) {
+                        this.isFatigued = false;
+                        this.fatigueTimer = 0;
+                    }
+                }
+                
+                if (this.downedShieldBuffTimer > 0) {
+                    this.downedShieldBuffTimer -= deltaTime;
+                    if (this.downedShieldBuffTimer <= 0) {
+                        this.downedShieldBuff = 0;
+                        this.downedShieldBuffTimer = 0;
+                    }
+                }
+                
+                let speedMultiplier = this.isFatigued ? 0.5 : 1;
+                
+                if (keys[this.controls.down]) {
+                    this.isBlocking = true;
+                    this.velX = 0;
+                    this.blockTimer += deltaTime;
+                } else {
+                    this.isBlocking = false;
+                    this.blockTimer = 0;
+                }
+                
+                if (this.isControllingBird && this.bird) {
+                    let birdSpeed = 5;
+                    if (keys[this.controls.left]) {
+                        this.bird.velX = -birdSpeed;
+                    } else if (keys[this.controls.right]) {
+                        this.bird.velX = birdSpeed;
+                    }
+                    if (keys[this.controls.up]) {
+                        this.bird.velY = -birdSpeed;
+                    } else if (keys[this.controls.down]) {
+                        this.bird.velY = birdSpeed;
+                    }
+                    this.velX = 0;
+                    this.velY = 0;
+                }
+                
+                if (!this.isBlocking && !this.isJetpacking && !this.isAttacking && !this.isControllingBird && !this.isStunned) {
+                    if (keys[this.controls.left]) {
+                        this.velX = -MOVE_SPEED * speedMultiplier;
+                        this.facingRight = false;
+                    } else if (keys[this.controls.right]) {
+                        this.velX = MOVE_SPEED * speedMultiplier;
+                        this.facingRight = true;
+                    } else {
+                        this.velX *= 0.8;
+                    }
+                    
+                    if (keys[this.controls.up] && !this.jumpKeyPressed && this.jumps < this.maxJumps) {
+                        this.velY = JUMP_FORCE;
+                        this.jumps++;
+                        this.onGround = false;
+                        this.jumpKeyPressed = true;
+                    }
+                    if (!keys[this.controls.up]) {
+                        this.jumpKeyPressed = false;
+                    }
+                }
+                
+                if (this.isStunned) {
+                    this.velX = 0;
+                    this.velY = 0;
+                }
+                
+                if (this.isBlocking && this.onGround) {
+                    this.velY *= 0.5;
+                } else {
+                    this.velY += GRAVITY;
+                }
+                
+                this.x += this.velX;
+                this.y += this.velY;
+                
+                if (this.y >= STAGE_HEIGHT - GROUND_HEIGHT - this.height) {
+                    this.y = STAGE_HEIGHT - GROUND_HEIGHT - this.height;
+                    this.velY = 0;
+                    this.onGround = true;
+                    this.jumps = 0;
+                }
+                
+                if (this.x < 0) this.x = 0;
+                if (this.x > STAGE_WIDTH - this.width) this.x = STAGE_WIDTH - this.width;
+                
+                this.attackTimer -= deltaTime;
+                
+                for (let cd in this.skillCDs) {
+                    if (this.skillCDs[cd] > 0) {
+                        this.skillCDs[cd] -= deltaTime;
+                    }
+                }
+                
+                for (let timer in this.skillTimers) {
+                    if (this.skillTimers[timer] > 0) {
+                        this.skillTimers[timer] -= deltaTime;
+                    }
+                }
+                
+                if (this.isHurt) {
+                    this.hurtTimer -= deltaTime;
+                    if (this.hurtTimer <= 0) {
+                        this.isHurt = false;
+                    }
+                }
+                
+                if (this.isEMPEffected) {
+                    this.EMPtimer -= deltaTime;
+                    this.cannotAttackTimer -= deltaTime;
+                    this.slowTimer -= deltaTime;
+                    if (this.EMPtimer <= 0) {
+                        this.isEMPEffected = false;
+                        this.isSlowed = false;
+                    }
+                }
+                
+                if (this.ultimateActive && this.name === '银翼') {
+                    let currentTime = Date.now();
+                    if (this.stunCount < this.maxStunCount) {
+                        if (currentTime - this.lastStunTime >= this.stunCooldown) {
+                            otherPlayer.isStunned = true;
+                            otherPlayer.stunTimer = this.stunDuration;
+                            this.lastStunTime = currentTime;
+                            this.stunCount++;
+                            if (this.stunCount >= this.maxStunCount) {
+                                this.ultimateActive = false;
+                            }
+                        }
+                    }
+                }
+                
+                if (otherPlayer.isStunned) {
+                    otherPlayer.stunTimer -= deltaTime;
+                    if (otherPlayer.stunTimer <= 0) {
+                        otherPlayer.isStunned = false;
+                    }
+                }
+                
+                if (this.isJetpacking) {
+                    this.jetpackTimer -= deltaTime;
+                    if (this.jetpackTimer <= 0) {
+                        this.isJetpacking = false;
+                    }
+                }
+                
+                if (this.attackAnimationTimer > 0) {
+                    this.attackAnimationTimer -= deltaTime;
+                }
+                
+                if (this.isShieldActive) {
+                    this.shieldDuration += deltaTime;
+                    if (this.shieldDuration >= 20000) {
+                        this.isFatigued = true;
+                        this.fatigueTimer = 15000;
+                        this.attackInterval = 1000;
+                        this.maxJumps = 1;
+                    }
+                }
+                
+                this.projectiles = this.projectiles.filter(p => p.update(deltaTime, otherPlayer, this));
+                
+                if (this.wireFence && !this.wireFence.update(deltaTime, otherPlayer, this)) {
+                    this.wireFence = null;
+                }
+            }
+            
+            attack(otherPlayer) {
+                if (this.attackTimer > 0) return;
+                if (this.isBlocking && !this.isShieldActive) return;
+                if (this.isEMPEffected && this.cannotAttackTimer > 0) return;
+                if (this.isStunned) return;
+                
+                let attackSpeedMultiplier = this.isFatigued ? 0.5 : 1;
+                let interval;
+                if (this.name === '深蓝') {
+                    interval = this.isShieldActive ? 1000 - 200 : 800 + 200;
+                } else if (this.name === '银翼') {
+                    interval = 400;
+                } else {
+                    interval = this.isShieldActive ? 1000 : this.attackInterval;
+                }
+                
+                if (this.isShieldActive && this.attackTimer <= 0) {
+                    this.attackTimer = interval * attackSpeedMultiplier;
+                    this.isAttacking = true;
+                    
+                    setTimeout(() => {
+                        this.isAttacking = false;
+                    }, 300);
+                    
+                    let hitBox;
+                    if (this.name === '威龙') {
+                        hitBox = {
+                            x: this.facingRight ? this.x + this.width : this.x - 30,
+                            y: this.y + this.height / 2 - 15,
+                            width: 30,
+                            height: 30
+                        };
+                    } else {
+                        hitBox = {
+                            x: this.facingRight ? this.x + this.width : this.x - 45,
+                            y: this.y + this.height / 2 - 15,
+                            width: 45,
+                            height: 30
+                        };
+                    }
+                    
+                    if (this.checkCollision(hitBox, otherPlayer)) {
+                        otherPlayer.takeDamage(10);
+                        if (otherPlayer.downedShieldBuff < 2) {
+                            otherPlayer.isKnockedDown = true;
+                            otherPlayer.knockDownTimer = 2000;
+                            otherPlayer.downedShieldBuff++;
+                            otherPlayer.downedShieldBuffTimer = 10000;
+                        }
+                    }
+                } else if (!this.isShieldActive && this.attackTimer <= 0) {
+                    let animDuration = this.name === '威龙' ? 200 : (this.name === '银翼' ? 200 : 250);
+                    this.attackTimer = interval * attackSpeedMultiplier;
+                    this.isAttacking = true;
+                    this.attackAnimationTimer = animDuration;
+                    
+                    setTimeout(() => {
+                        this.isAttacking = false;
+                        this.attackDirection = !this.attackDirection;
+                    }, animDuration);
+                    
+                    let hitBox;
+                    if (this.name === '威龙') {
+                        hitBox = {
+                            x: this.facingRight ? this.x + this.width : this.x - 40,
+                            y: this.y + this.height / 2 - 10,
+                            width: 40,
+                            height: 20
+                        };
+                    } else {
+                        hitBox = {
+                            x: this.facingRight ? this.x + this.width : this.x - 55,
+                            y: this.y + this.height / 2 - 10,
+                            width: 55,
+                            height: 20
+                        };
+                    }
+                    
+                    if (this.checkCollision(hitBox, otherPlayer)) {
+                        let damage = this.name === '威龙' ? 9 : (this.name === '银翼' ? 7 : 15);
+                        otherPlayer.takeDamage(damage);
+                        if (this.name === '威龙' && this.skillCDs.skill2 > 0) {
+                            this.skillCDs.skill2 = Math.max(0, this.skillCDs.skill2 - 1000);
+                        }
+                    }
+                }
+            }
+            
+            skill1(otherPlayer) {
+                if (this.skillCDs.skill1 > 0) return;
+                if (this.isEMPEffected && this.name === '银翼') return;
+                
+                if (this.name === '威龙') {
+                    this.skillCDs.skill1 = 20000;
+                    this.projectiles.push(new MagneticBomb(
+                        this.facingRight ? this.x + this.width : this.x - 30,
+                        this.y + this.height / 2,
+                        this.facingRight ? 8 : -8,
+                        this
+                    ));
+                } else if (this.name === '深蓝') {
+                    this.skillCDs.skill1 = 20000;
+                    if (this.wireFence) {
+                        this.wireFence = null;
+                    }
+                    this.wireFence = new WireFence(
+                        this.facingRight ? this.x + this.width : this.x - 50,
+                        this.y,
+                        this.facingRight ? 6 : -6,
+                        this
+                    );
+                } else if (this.name === '银翼') {
+                    this.skillCDs.skill1 = 20000;
+                    this.projectiles.push(new EMPField(
+                        STAGE_WIDTH / 2,
+                        STAGE_HEIGHT / 2,
+                        this
+                    ));
+                }
+            }
+            
+            skill2(otherPlayer) {
+                if (this.skillCDs.skill2 > 0) return;
+                if (this.isEMPEffected && this.name !== '深蓝') return;
+                
+                if (this.name === '威龙') {
+                    this.skillCDs.skill2 = 13000;
+                    this.isJetpacking = true;
+                    this.jetpackTimer = 300;
+
+                    if (keys[this.controls.up] && keys[this.controls.right]) {
+                        this.velX = 10;
+                        this.velY = -8;
+                        this.facingRight = true;
+                    } else if (keys[this.controls.up] && keys[this.controls.left]) {
+                        this.velX = -10;
+                        this.velY = -8;
+                        this.facingRight = false;
+                    } else if (keys[this.controls.right]) {
+                        this.velX = 12;
+                        this.velY = 0;
+                        this.facingRight = true;
+                    } else if (keys[this.controls.left]) {
+                        this.velX = -12;
+                        this.velY = 0;
+                        this.facingRight = false;
+                    } else {
+                        this.velX = this.facingRight ? 12 : -12;
+                        this.velY = 0;
+                    }
+                } else if (this.name === '深蓝') {
+                    this.skillCDs.skill2 = 15000;
+                    this.projectiles.push(new GrapplingHook(
+                        this.facingRight ? this.x + this.width : this.x - 20,
+                        this.y + this.height / 2,
+                        this.facingRight ? 12 : -12,
+                        this
+                    ));
+                } else if (this.name === '银翼') {
+                    this.skillCDs.skill2 = 20000;
+                    this.bird = new Bird(
+                        this.x + this.width / 2,
+                        this.y,
+                        this
+                    );
+                    this.isControllingBird = true;
+                }
+            }
+            
+            skill3(otherPlayer) {
+                if (this.skillCDs.skill3 > 0) return;
+                if (this.isEMPEffected && this.name !== '深蓝') return;
+                
+                if (this.name === '威龙') {
+                    this.skillCDs.skill3 = 25000;
+                    this.projectiles.push(new TigerCannon(
+                        this.facingRight ? this.x + this.width : this.x - 40,
+                        this.y + this.height / 2 - 20,
+                        this.facingRight ? 10 : -10,
+                        this
+                    ));
+                } else if (this.name === '深蓝') {
+                    if (!this.isShieldActive) {
+                        this.isShieldActive = true;
+                        this.shieldDuration = 0;
+                        this.attackInterval = 1000;
+                    } else {
+                        this.shieldHoldTimer += 16;
+                        if (this.shieldHoldTimer >= 1500) {
+                            this.isShieldActive = false;
+                            this.shieldDuration = 0;
+                            this.shieldHoldTimer = 0;
+                            this.attackInterval = 1000;
+                        }
+                    }
+                } else if (this.name === '银翼') {
+                    this.skillCDs.skill3 = 25000;
+                    this.stunCount = 0;
+                    this.lastStunTime = 0;
+                    this.stunCooldown = 3000;
+                    this.stunDuration = 2000;
+                    this.maxStunCount = 2;
+                    this.ultimateActive = true;
+                }
+            }
+            
+            takeDamage(amount) {
+                if (this.isControllingBird && this.bird) {
+                    this.bird.exploded = true;
+                    this.bird = null;
+                    this.isControllingBird = false;
+                }
+                
+                if (this.isKnockedDown) {
+                    this.knockback = Math.min(MAX_KNOCKBACK, this.knockback + amount);
+                    return;
+                }
+                
+                if (this.isBlocking) {
+                    this.knockback = Math.min(MAX_KNOCKBACK, this.knockback + amount * 0.5);
+                    return;
+                }
+                
+                this.isHurt = true;
+                this.hurtTimer = 200;
+                
+                if (this.isShieldActive) {
+                    let reduction = this.name === '深蓝' ? 0.9 : 1;
+                    this.knockback = Math.min(MAX_KNOCKBACK, this.knockback + amount * reduction);
+                } else {
+                    this.knockback = Math.min(MAX_KNOCKBACK, this.knockback + amount);
+                }
+                
+                if (this.knockback >= MAX_KNOCKBACK) {
+                    let winnerName = this === player1 ? 'P2' : 'P1';
+                    winner = winnerName;
+                    gameRunning = false;
+                    document.getElementById('winner').textContent = winnerName + ' 获胜!';
+                    document.getElementById('gameOver').style.display = 'block';
+                }
+            }
+            
+            applyKnockback(force, direction) {
+                if (this.isBlocking || this.isKnockedDown) return;
+                
+                this.velX = force * direction;
+                this.velY = -8;
+                this.onGround = false;
+                this.jumps = 1;
+            }
+            
+            checkCollision(hitBox, other) {
+                return hitBox.x < other.x + other.width &&
+                       hitBox.x + hitBox.width > other.x &&
+                       hitBox.y < other.y + other.height &&
+                       hitBox.y + hitBox.height > other.y;
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                
+                let displayColor = this.isHurt ? '#FFFFFF' : this.color;
+                
+                if (this.isKnockedDown) {
+                    ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                    ctx.rotate(Math.PI / 2);
+                    ctx.fillStyle = displayColor;
+                    ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+                    
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.fillRect(-this.width / 2 + 10, -this.height / 2, 30, 28);
+                    
+                    ctx.fillStyle = '#222';
+                    if (this.facingRight) {
+                        ctx.fillRect(-this.width / 2 + 27, -this.height / 2 + 8, 5, 5);
+                        ctx.fillRect(-this.width / 2 + 37, -this.height / 2 + 8, 5, 5);
+                    } else {
+                        ctx.fillRect(-this.width / 2 + 8, -this.height / 2 + 8, 5, 5);
+                        ctx.fillRect(-this.width / 2 + 18, -this.height / 2 + 8, 5, 5);
+                    }
+                    
+                    ctx.fillStyle = displayColor;
+                    if (this.name === '威龙') {
+                        ctx.fillRect(-this.width / 2 + 8, -this.height / 2, 34, 10);
+                    } else {
+                        ctx.fillStyle = '#1E88E5';
+                        ctx.fillRect(-this.width / 2 + 5, -this.height / 2 - 5, 40, 12);
+                        ctx.fillStyle = displayColor;
+                    }
+                    
+                    ctx.fillStyle = '#666';
+                    ctx.fillRect(-this.width / 2 + 12, -this.height / 2 + 28, 26, 25);
+                    
+                    ctx.fillStyle = displayColor;
+                    if (this.facingRight) {
+                        ctx.fillRect(-this.width / 2 + 35, -this.height / 2 + 30, 12, 25);
+                        ctx.fillRect(-this.width / 2 + 3, -this.height / 2 + 30, 12, 25);
+                    } else {
+                        ctx.fillRect(-this.width / 2 + 3, -this.height / 2 + 30, 12, 25);
+                        ctx.fillRect(-this.width / 2 + 35, -this.height / 2 + 30, 12, 25);
+                    }
+                    
+                    ctx.fillStyle = '#444';
+                    ctx.fillRect(-this.width / 2 + 12, -this.height / 2 + 53, 10, 17);
+                    ctx.fillRect(-this.width / 2 + 28, -this.height / 2 + 53, 10, 17);
+                } else {
+                    ctx.fillStyle = displayColor;
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    
+                    ctx.fillStyle = '#FFE4C4';
+                    ctx.fillRect(this.x + 10, this.y, 30, 28);
+                    
+                    ctx.fillStyle = '#222';
+                    if (this.facingRight) {
+                        ctx.fillRect(this.x + 27, this.y + 8, 5, 5);
+                        ctx.fillRect(this.x + 37, this.y + 8, 5, 5);
+                    } else {
+                        ctx.fillRect(this.x + 8, this.y + 8, 5, 5);
+                        ctx.fillRect(this.x + 18, this.y + 8, 5, 5);
+                    }
+                    
+                    ctx.fillStyle = displayColor;
+                    if (this.name === '威龙') {
+                        ctx.fillRect(this.x + 8, this.y, 34, 10);
+                    } else {
+                        ctx.fillStyle = '#1E88E5';
+                        ctx.fillRect(this.x + 5, this.y - 5, 40, 12);
+                        ctx.fillStyle = displayColor;
+                    }
+                    
+                    ctx.fillStyle = '#666';
+                    ctx.fillRect(this.x + 12, this.y + 28, 26, 25);
+                    
+                    ctx.fillStyle = displayColor;
+                    if (this.facingRight) {
+                        ctx.fillRect(this.x + 35, this.y + 30, 12, 25);
+                        ctx.fillRect(this.x + 3, this.y + 30, 12, 25);
+                    } else {
+                        ctx.fillRect(this.x + 3, this.y + 30, 12, 25);
+                        ctx.fillRect(this.x + 35, this.y + 30, 12, 25);
+                    }
+                    
+                    ctx.fillStyle = '#444';
+                    ctx.fillRect(this.x + 12, this.y + 53, 10, 17);
+                    ctx.fillRect(this.x + 28, this.y + 53, 10, 17);
+                    
+                    if (this.isBlocking) {
+                        ctx.beginPath();
+                        ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width / 2 + 10, 0, Math.PI * 2);
+                        ctx.strokeStyle = '#9C27B0';
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    }
+
+                    if (this.isShieldActive) {
+                        ctx.fillStyle = '#607D8B';
+                        ctx.fillRect(this.facingRight ? this.x + this.width : this.x - 25, this.y + 10, 25, 50);
+                    }
+                }
+                
+                if (this.isAttacking) {
+                    if (this.name === '威龙') {
+                        let px = 2;
+                        let clawLength = 25;
+                        let swingProgress = 1 - (this.attackAnimationTimer / 200);
+                        let swingAngle = Math.sin(swingProgress * Math.PI) * 45;
+                        
+                        if (this.facingRight) {
+                            let attackX = this.x + this.width - 5;
+                            let baseY = this.y + this.height / 2;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 20, baseY);
+                            ctx.rotate((swingAngle * Math.PI) / 180);
+                            
+                            if (this.attackDirection) {
+                                ctx.fillStyle = '#1a1a1a';
+                                ctx.fillRect(0, -3, px * 3, px * 8);
+                                ctx.fillRect(px * 3, 2, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(0, -2, px * 2, px * 2);
+                                
+                                ctx.fillStyle = '#C62828';
+                                ctx.fillRect(px * 6, 0, px * 2, px * 6);
+                                ctx.fillRect(px * 8, -4, px * 2, px * 7);
+                                
+                                ctx.fillStyle = '#D32F2F';
+                                ctx.fillRect(px * 10, -8, px * 3, px * 8);
+                                ctx.fillRect(px * 13, -12, px * 3, px * 9);
+                                
+                                ctx.fillStyle = '#E57373';
+                                ctx.fillRect(px * 16, -15, px * 3, px * 8);
+                                ctx.fillRect(px * 19, -18, px * 3, px * 7);
+                                
+                                ctx.fillStyle = '#FFCDD2';
+                                ctx.fillRect(px * 22, -20, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#8B0000';
+                                ctx.fillRect(px * 11, -6, px, px * 3);
+                                ctx.fillRect(px * 14, -10, px, px * 3);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(px * 12, -5, px, px);
+                                ctx.fillRect(px * 15, -9, px, px);
+                            } else {
+                                ctx.fillStyle = '#1a1a1a';
+                                ctx.fillRect(0, -11, px * 3, px * 8);
+                                ctx.fillRect(px * 3, -13, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(0, -6, px * 2, px * 2);
+                                
+                                ctx.fillStyle = '#C62828';
+                                ctx.fillRect(px * 6, -12, px * 2, px * 6);
+                                ctx.fillRect(px * 8, -9, px * 2, px * 7);
+                                
+                                ctx.fillStyle = '#D32F2F';
+                                ctx.fillRect(px * 10, -6, px * 3, px * 8);
+                                ctx.fillRect(px * 13, -3, px * 3, px * 9);
+                                
+                                ctx.fillStyle = '#E57373';
+                                ctx.fillRect(px * 16, 1, px * 3, px * 8);
+                                ctx.fillRect(px * 19, 5, px * 3, px * 7);
+                                
+                                ctx.fillStyle = '#FFCDD2';
+                                ctx.fillRect(px * 22, 9, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#8B0000';
+                                ctx.fillRect(px * 11, -3, px, px * 3);
+                                ctx.fillRect(px * 14, 1, px, px * 3);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(px * 12, -2, px, px);
+                                ctx.fillRect(px * 15, 2, px, px);
+                            }
+                            
+                            ctx.restore();
+                        } else {
+                            let attackX = this.x - clawLength * px + 5;
+                            let baseY = this.y + this.height / 2;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 20, baseY);
+                            ctx.scale(-1, 1);
+                            ctx.rotate((-swingAngle * Math.PI) / 180);
+                            
+                            if (this.attackDirection) {
+                                ctx.fillStyle = '#1a1a1a';
+                                ctx.fillRect(0, -3, px * 3, px * 8);
+                                ctx.fillRect(px * 3, 2, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(0, -2, px * 2, px * 2);
+                                
+                                ctx.fillStyle = '#C62828';
+                                ctx.fillRect(px * 6, 0, px * 2, px * 6);
+                                ctx.fillRect(px * 8, -4, px * 2, px * 7);
+                                
+                                ctx.fillStyle = '#D32F2F';
+                                ctx.fillRect(px * 10, -8, px * 3, px * 8);
+                                ctx.fillRect(px * 13, -12, px * 3, px * 9);
+                                
+                                ctx.fillStyle = '#E57373';
+                                ctx.fillRect(px * 16, -15, px * 3, px * 8);
+                                ctx.fillRect(px * 19, -18, px * 3, px * 7);
+                                
+                                ctx.fillStyle = '#FFCDD2';
+                                ctx.fillRect(px * 22, -20, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#8B0000';
+                                ctx.fillRect(px * 11, -6, px, px * 3);
+                                ctx.fillRect(px * 14, -10, px, px * 3);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(px * 12, -5, px, px);
+                                ctx.fillRect(px * 15, -9, px, px);
+                            } else {
+                                ctx.fillStyle = '#1a1a1a';
+                                ctx.fillRect(0, -11, px * 3, px * 8);
+                                ctx.fillRect(px * 3, -13, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(0, -6, px * 2, px * 2);
+                                
+                                ctx.fillStyle = '#C62828';
+                                ctx.fillRect(px * 6, -12, px * 2, px * 6);
+                                ctx.fillRect(px * 8, -9, px * 2, px * 7);
+                                
+                                ctx.fillStyle = '#D32F2F';
+                                ctx.fillRect(px * 10, -6, px * 3, px * 8);
+                                ctx.fillRect(px * 13, -3, px * 3, px * 9);
+                                
+                                ctx.fillStyle = '#E57373';
+                                ctx.fillRect(px * 16, 1, px * 3, px * 8);
+                                ctx.fillRect(px * 19, 5, px * 3, px * 7);
+                                
+                                ctx.fillStyle = '#FFCDD2';
+                                ctx.fillRect(px * 22, 9, px * 3, px * 5);
+                                
+                                ctx.fillStyle = '#8B0000';
+                                ctx.fillRect(px * 11, -3, px, px * 3);
+                                ctx.fillRect(px * 14, 1, px, px * 3);
+                                
+                                ctx.fillStyle = '#D4AF37';
+                                ctx.fillRect(px * 12, -2, px, px);
+                                ctx.fillRect(px * 15, 2, px, px);
+                            }
+                            
+                            ctx.restore();
+                        }
+                    } else if (this.isShieldActive) {
+                        ctx.fillStyle = '#FF9800';
+                        let attackX = this.facingRight ? this.x + this.width : this.x - 30;
+                        ctx.fillRect(attackX, this.y + this.height / 2 - 10, 30, 20);
+                    } else if (this.name === '银翼') {
+                        let px = 1.5;
+                        let bladeLength = 25;
+                        let handleWidth = 5;
+                        let swingProgress = 1 - (this.attackAnimationTimer / 200);
+                        let swingAngle = Math.sin(swingProgress * Math.PI) * 40;
+                        
+                        if (this.facingRight) {
+                            let attackX = this.x + this.width - 5;
+                            let baseY = this.y + this.height / 2 - 5;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 20, baseY);
+                            ctx.rotate((swingAngle * Math.PI) / 180);
+                            
+                            ctx.fillStyle = '#1a1a1a';
+                            ctx.fillRect(-handleWidth * px, 0, handleWidth * px, px * 4);
+                            
+                            ctx.fillStyle = '#333';
+                            ctx.fillRect(0, px, px, px * 3);
+                            
+                            ctx.fillStyle = '#FFD700';
+                            ctx.fillRect(px, px, px, px * 3);
+                            ctx.fillRect(px * 2, px, px, px * 3);
+                            
+                            ctx.fillStyle = '#FFA500';
+                            for (let i = 0; i < 10; i++) {
+                                ctx.fillRect(px * 3 + i * px, px, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#FFEC8B';
+                            for (let i = 0; i < 10; i++) {
+                                ctx.fillRect(px * 3 + i * px, px * 2, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#FFD700';
+                            ctx.fillRect(px * 13, px * 1.5, px, px);
+                            
+                            ctx.restore();
+                        } else {
+                            let attackX = this.x - bladeLength * px + 5;
+                            let baseY = this.y + this.height / 2 - 5;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 20, baseY);
+                            ctx.scale(-1, 1);
+                            ctx.rotate((-swingAngle * Math.PI) / 180);
+                            
+                            ctx.fillStyle = '#1a1a1a';
+                            ctx.fillRect(-handleWidth * px, 0, handleWidth * px, px * 4);
+                            
+                            ctx.fillStyle = '#333';
+                            ctx.fillRect(0, px, px, px * 3);
+                            
+                            ctx.fillStyle = '#FFD700';
+                            ctx.fillRect(px, px, px, px * 3);
+                            ctx.fillRect(px * 2, px, px, px * 3);
+                            
+                            ctx.fillStyle = '#FFA500';
+                            for (let i = 0; i < 10; i++) {
+                                ctx.fillRect(px * 3 + i * px, px, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#FFEC8B';
+                            for (let i = 0; i < 10; i++) {
+                                ctx.fillRect(px * 3 + i * px, px * 2, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#FFD700';
+                            ctx.fillRect(px * 13, px * 1.5, px, px);
+                            
+                            ctx.restore();
+                        }
+                    } else {
+                        let px = 1.5;
+                        let bladeLength = 30;
+                        let handleWidth = 6;
+                        let bladeWidth = 3;
+                        let swingProgress = 1 - (this.attackAnimationTimer / 250);
+                        let swingAngle = Math.sin(swingProgress * Math.PI) * 40;
+                        
+                        if (this.facingRight) {
+                            let attackX = this.x + this.width - 5;
+                            let baseY = this.y + this.height / 2 - 5;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 25, baseY);
+                            ctx.rotate((swingAngle * Math.PI) / 180);
+                            
+                            ctx.fillStyle = '#1a1a1a';
+                            ctx.fillRect(-handleWidth * px, 0, handleWidth * px, px * 5);
+                            
+                            ctx.fillStyle = '#0D0D0D';
+                            ctx.fillRect(0, px, bladeWidth * px, px * 4);
+                            
+                            ctx.fillStyle = '#252525';
+                            ctx.fillRect(bladeWidth * px, px * 1.5, bladeWidth * px, px * 3);
+                            
+                            ctx.fillStyle = '#3A3A3A';
+                            ctx.fillRect(bladeWidth * 2 * px, px * 2, bladeWidth * px, px * 2);
+                            
+                            ctx.fillStyle = '#5A5A5A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 2, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#7A7A7A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 3, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#9A9A9A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 4, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#BBBBBB';
+                            for (let i = 0; i < 6; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + 8 * px + i * px, px * 3, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#D5D5D5';
+                            for (let i = 0; i < 4; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + 14 * px + i * px, px * 2.5, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#E5E5E5';
+                            ctx.fillRect(bladeWidth * 3 * px + 18 * px, px * 3, px, px);
+                            
+                            ctx.fillStyle = '#F0F0F0';
+                            ctx.fillRect(bladeWidth * 3 * px + 19 * px, px * 3, px, px);
+                            
+                            ctx.restore();
+                        } else {
+                            let attackX = this.x - bladeLength * px + 5;
+                            let baseY = this.y + this.height / 2 - 5;
+                            
+                            ctx.save();
+                            ctx.translate(attackX + 25, baseY);
+                            ctx.scale(-1, 1);
+                            ctx.rotate((-swingAngle * Math.PI) / 180);
+                            
+                            ctx.fillStyle = '#1a1a1a';
+                            ctx.fillRect(-handleWidth * px, 0, handleWidth * px, px * 5);
+                            
+                            ctx.fillStyle = '#0D0D0D';
+                            ctx.fillRect(0, px, bladeWidth * px, px * 4);
+                            
+                            ctx.fillStyle = '#252525';
+                            ctx.fillRect(bladeWidth * px, px * 1.5, bladeWidth * px, px * 3);
+                            
+                            ctx.fillStyle = '#3A3A3A';
+                            ctx.fillRect(bladeWidth * 2 * px, px * 2, bladeWidth * px, px * 2);
+                            
+                            ctx.fillStyle = '#5A5A5A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 2, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#7A7A7A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 3, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#9A9A9A';
+                            for (let i = 0; i < 8; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + i * px, px * 4, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#BBBBBB';
+                            for (let i = 0; i < 6; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + 8 * px + i * px, px * 3, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#D5D5D5';
+                            for (let i = 0; i < 4; i++) {
+                                ctx.fillRect(bladeWidth * 3 * px + 14 * px + i * px, px * 2.5, px, px);
+                            }
+                            
+                            ctx.fillStyle = '#E5E5E5';
+                            ctx.fillRect(bladeWidth * 3 * px + 18 * px, px * 3, px, px);
+                            
+                            ctx.fillStyle = '#F0F0F0';
+                            ctx.fillRect(bladeWidth * 3 * px + 19 * px, px * 3, px, px);
+                            
+                            ctx.restore();
+                        }
+                    }
+                }
+                
+                ctx.restore();
+            }
+        }
+        
+        class MagneticBomb {
+            constructor(x, y, velX, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = 20;
+                this.height = 20;
+                this.velX = velX;
+                this.velY = 0;
+                this.owner = owner;
+                this.timer = 3000;
+                this.exploded = false;
+                this.explosionRadius = 250;
+                this.stuckTo = null;
+                this.stuckOffsetX = 0;
+                this.stuckOffsetY = 0;
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                if (this.exploded) return false;
+                
+                if (this.stuckTo) {
+                    this.x = this.stuckTo.x + this.stuckOffsetX;
+                    this.y = this.stuckTo.y + this.stuckOffsetY;
+                }
+                
+                this.timer -= deltaTime;
+                
+                if (!this.exploded && this.timer <= 0) {
+                    this.exploded = true;
+                    
+                    let dx = otherPlayer.x + otherPlayer.width / 2 - this.x;
+                    let dy = otherPlayer.y + otherPlayer.height / 2 - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < this.explosionRadius) {
+                        let damage = Math.max(5, 40 * (1 - distance / this.explosionRadius));
+                        otherPlayer.takeDamage(damage);
+                        
+                        if (!otherPlayer.isBlocking && !otherPlayer.isKnockedDown) {
+                            let knockbackForce = 15 * (1 - distance / this.explosionRadius);
+                            otherPlayer.applyKnockback(knockbackForce, dx > 0 ? 1 : -1);
+                        }
+                    }
+                    
+                    return false;
+                }
+                
+                if (!this.stuckTo) {
+                    this.x += this.velX;
+                    this.velY += GRAVITY;
+                    this.y += this.velY;
+                    
+                    if (this.y >= STAGE_HEIGHT - GROUND_HEIGHT - this.height) {
+                        this.y = STAGE_HEIGHT - GROUND_HEIGHT - this.height;
+                        this.velY = 0;
+                        this.velX = 0;
+                    }
+                    
+                    if (otherPlayer.isShieldActive && this.checkCollision(otherPlayer)) {
+                        this.stuckTo = otherPlayer;
+                        this.stuckOffsetX = this.x - otherPlayer.x;
+                        this.stuckOffsetY = this.y - otherPlayer.y;
+                        this.velX = 0;
+                        this.velY = 0;
+                    }
+                }
+                
+                return true;
+            }
+            
+            checkCollision(player) {
+                return this.x < player.x + player.width &&
+                       this.x + this.width > player.x &&
+                       this.y < player.y + player.height &&
+                       this.y + this.height > player.y;
+            }
+            
+            draw(ctx) {
+                if (this.exploded) {
+                    ctx.fillStyle = 'rgba(255, 100, 0, 0.5)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.explosionRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    return;
+                }
+                
+                ctx.fillStyle = '#9C27B0';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                ctx.fillStyle = '#E1BEE7';
+                ctx.fillRect(this.x + 5, this.y + 5, 10, 10);
+            }
+        }
+        
+        class WireFence {
+            constructor(x, y, velX, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = 171;
+                this.height = 20;
+                this.velX = velX;
+                this.velY = 0;
+                this.owner = owner;
+                this.planted = false;
+                this.exploded = false;
+                this.explosionTimer = 500;
+                this.damageTimer = 0;
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                if (!this.planted) {
+                    this.x += this.velX;
+                    this.velY += GRAVITY;
+                    this.y += this.velY;
+                    
+                    if (this.y >= STAGE_HEIGHT - GROUND_HEIGHT - this.height) {
+                        this.y = STAGE_HEIGHT - GROUND_HEIGHT - this.height;
+                        this.planted = true;
+                        this.explosionTimer = 500;
+                    }
+                    
+                    if (this.x < 0 || this.x > STAGE_WIDTH - this.width) {
+                        return false;
+                    }
+                } else {
+                    if (!this.exploded) {
+                        this.explosionTimer -= deltaTime;
+                        if (this.explosionTimer <= 0) {
+                            this.exploded = true;
+                            
+                            if (this.checkCollision(otherPlayer)) {
+                                otherPlayer.takeDamage(20);
+                            }
+                        }
+                    } else {
+                        this.damageTimer += deltaTime;
+                        if (this.damageTimer >= 1000 && this.checkCollision(otherPlayer)) {
+                            otherPlayer.takeDamage(3);
+                            this.damageTimer = 0;
+                        }
+                    }
+                }
+                
+                return true;
+            }
+            
+            checkCollision(player) {
+                return this.x < player.x + player.width &&
+                       this.x + this.width > player.x &&
+                       this.y < player.y + player.height &&
+                       this.y + this.height > player.y;
+            }
+            
+            destroy() {
+                return true;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = this.exploded ? '#795548' : '#4CAF50';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                if (!this.planted) {
+                    ctx.fillStyle = '#8BC34A';
+                    ctx.fillRect(this.x + 10, this.y + 10, 10, 60);
+                    ctx.fillRect(this.x + 30, this.y + 10, 10, 60);
+                } else if (!this.exploded) {
+                    ctx.fillStyle = '#FF5722';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                }
+            }
+        }
+        
+        class GrapplingHook {
+            constructor(x, y, velX, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = 20;
+                this.height = 10;
+                this.velX = velX;
+                this.velY = 0;
+                this.owner = owner;
+                this.hit = false;
+                this.pulling = false;
+                this.pullTimer = 0;
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                if (this.hit) return false;
+                
+                if (!this.pulling) {
+                    this.x += this.velX;
+                    
+                    if (this.x < 0 || this.x > STAGE_WIDTH) {
+                        return false;
+                    }
+                    
+                    if (this.checkCollision(otherPlayer)) {
+                        otherPlayer.takeDamage(10);
+                        this.pulling = true;
+                        this.pullTimer = 1000;
+                    }
+                } else {
+                    this.pullTimer -= deltaTime;
+                    
+                    let dx = owner.x + owner.width / 2 - (otherPlayer.x + otherPlayer.width / 2);
+                    let dist = Math.abs(dx);
+                    
+                    if (dist > 30) {
+                        let pullForce = Math.min(15, dist * 0.3);
+                        otherPlayer.x += dx > 0 ? pullForce : -pullForce;
+                        otherPlayer.velX = dx > 0 ? 10 : -10;
+                        otherPlayer.velY = -3;
+                    }
+                    
+                    if (this.pullTimer <= 0) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            checkCollision(player) {
+                return this.x < player.x + player.width &&
+                       this.x + this.width > player.x &&
+                       this.y < player.y + player.height &&
+                       this.y + this.height > player.y;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = '#FFC107';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+        }
+        
+        class TigerCannon {
+            constructor(x, y, velX, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 20;
+                this.velX = velX;
+                this.velY = 0;
+                this.owner = owner;
+                this.hit = false;
+                this.damageTimer = 0;
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                if (this.hit) return false;
+                
+                this.x += this.velX;
+                
+                if (this.x < 0 || this.x > STAGE_WIDTH) {
+                    return false;
+                }
+                
+                if (this.checkCollision(otherPlayer)) {
+                    this.hit = true;
+                    otherPlayer.takeDamage(10);
+                    if (otherPlayer.downedShieldBuff < 2) {
+                        otherPlayer.isKnockedDown = true;
+                        otherPlayer.knockDownTimer = 4000;
+                        otherPlayer.downedShieldBuff++;
+                        otherPlayer.downedShieldBuffTimer = 10000;
+                    }
+                    this.damageTimer = 1000;
+                }
+                
+                if (this.hit) {
+                    this.damageTimer -= deltaTime;
+                    if (this.damageTimer <= 0) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            checkCollision(player) {
+                return this.x < player.x + player.width &&
+                       this.x + this.width > player.x &&
+                       this.y < player.y + player.height &&
+                       this.y + this.height > player.y;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = '#FF5722';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                ctx.fillStyle = '#FFC107';
+                ctx.fillRect(this.x + 5, this.y + 5, 10, 10);
+                ctx.fillStyle = '#FF9800';
+                ctx.fillRect(this.x + 25, this.y + 2, 15, 16);
+            }
+        }
+        
+        class EMPField {
+            constructor(x, y, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = STAGE_WIDTH;
+                this.height = STAGE_HEIGHT;
+                this.owner = owner;
+                this.timer = 3000;
+                this.hitPlayers = new Set();
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                this.timer -= deltaTime;
+                
+                if (this.timer <= 0) {
+                    return false;
+                }
+                
+                if (!this.hitPlayers.has(otherPlayer)) {
+                    this.hitPlayers.add(otherPlayer);
+                    otherPlayer.isEMPEffected = true;
+                    otherPlayer.EMPtimer = 10000;
+                    otherPlayer.cannotAttackTimer = 3000;
+                    otherPlayer.isSlowed = true;
+                    otherPlayer.slowTimer = 3000;
+                }
+                
+                return true;
+            }
+            
+            draw(ctx) {
+                let alpha = Math.min(0.5, this.timer / 3000 * 0.5);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.strokeStyle = '#00BCD4';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.width / 2, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.strokeStyle = '#E91E63';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.width / 3, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.strokeStyle = '#9C27B0';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.width / 5, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+        
+        class Bird {
+            constructor(x, y, owner) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 40;
+                this.velX = 0;
+                this.velY = 0;
+                this.owner = owner;
+                this.lifetime = 10000;
+                this.exploded = false;
+                this.hitPlayers = new Set();
+            }
+            
+            update(deltaTime, otherPlayer, owner) {
+                if (this.exploded) return false;
+                
+                this.lifetime -= deltaTime;
+                if (this.lifetime <= 0) {
+                    this.exploded = true;
+                    return false;
+                }
+                
+                this.x += this.velX;
+                this.y += this.velY;
+                this.velX *= 0.95;
+                this.velY *= 0.95;
+                
+                if (this.x < 0) this.x = 0;
+                if (this.x > STAGE_WIDTH - this.width) this.x = STAGE_WIDTH - this.width;
+                if (this.y < 0) this.y = 0;
+                if (this.y > STAGE_HEIGHT - GROUND_HEIGHT - this.height) {
+                    this.y = STAGE_HEIGHT - GROUND_HEIGHT - this.height;
+                }
+                
+                let hitBox = {
+                    x: this.x,
+                    y: this.y,
+                    width: this.width,
+                    height: this.height
+                };
+                
+                if (hitBox.x < otherPlayer.x + otherPlayer.width &&
+                    hitBox.x + hitBox.width > otherPlayer.x &&
+                    hitBox.y < otherPlayer.y + otherPlayer.height &&
+                    hitBox.y + hitBox.height > otherPlayer.y) {
+                    this.exploded = true;
+                    otherPlayer.takeDamage(30);
+                    otherPlayer.isEMPEffected = true;
+                    otherPlayer.EMPtimer = 10000;
+                    otherPlayer.cannotAttackTimer = 3000;
+                    otherPlayer.isSlowed = true;
+                    otherPlayer.slowTimer = 3000;
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            checkCollision(player) {
+                return this.x < player.x + player.width &&
+                       this.x + this.width > player.x &&
+                       this.y < player.y + player.height &&
+                       this.y + this.height > player.y;
+            }
+            
+            draw(ctx) {
+                ctx.fillStyle = '#9E9E9E';
+                ctx.fillRect(this.x + 5, this.y + 5, 20, 10);
+                
+                ctx.fillStyle = '#FFC107';
+                ctx.fillRect(this.x, this.y + 7, 10, 6);
+                
+                ctx.fillStyle = '#F44336';
+                ctx.fillRect(this.x + 20, this.y + 2, 8, 4);
+                ctx.fillRect(this.x + 22, this.y + 14, 8, 4);
+            }
+        }
+        
+        let p1Controls = {
+            left: 'a', right: 'd', up: 'w', down: 's',
+            attack: ' ', skill1: '1', skill2: '2', skill3: '3'
+        };
+
+        let p2Controls = {
+            left: 'j', right: 'l', up: 'i', down: 'k',
+            attack: 'Enter', skill1: '1', skill2: '2', skill3: '3'
+        };
+
+        let selectedChars = { p1: '威龙', p2: '深蓝' };
+        let p1Ready = false;
+        let p2Ready = false;
+        let isSelecting = true;
+        let roomPlayers = [];
+
+        function startGame() {
+            selectedChars = { p1: '威龙', p2: '深蓝' };
+            p1Ready = false;
+            p2Ready = false;
+            isSelecting = true;
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('characterSelect').style.display = 'flex';
+            document.getElementById('p1Status').textContent = '等待选择...';
+            document.getElementById('p2Status').textContent = '等待选择...';
+            document.querySelectorAll('.characterCard').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelectorAll('#p1Options .characterCard').forEach(card => {
+                if (card.dataset.char === '威龙') card.classList.add('selected');
+            });
+            document.querySelectorAll('#p2Options .characterCard').forEach(card => {
+                if (card.dataset.char === '深蓝') card.classList.add('selected');
+            });
+        }
+
+        function selectCharacter(playerNum, charName) {
+            if (playerNum === 1) {
+                selectedChars.p1 = charName;
+                document.querySelectorAll('#p1Options .characterCard').forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.dataset.char === charName) card.classList.add('selected');
+                });
+                if (isOnlineGame && socket) {
+                    socket.emit('select-character', currentRoom, charName);
+                }
+            } else {
+                selectedChars.p2 = charName;
+                document.querySelectorAll('#p2Options .characterCard').forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.dataset.char === charName) card.classList.add('selected');
+                });
+                if (isOnlineGame && socket) {
+                    socket.emit('select-character', currentRoom, charName);
+                }
+            }
+        }
+
+        function markPlayerReady(playerNum) {
+            if (playerNum === 1) {
+                p1Ready = true;
+                document.getElementById('p1Status').textContent = '已确认!';
+            } else {
+                p2Ready = true;
+                document.getElementById('p2Status').textContent = '已确认!';
+            }
+            if (isOnlineGame && socket) {
+                socket.emit('player-ready', currentRoom);
+            } else {
+                if (p1Ready && p2Ready) {
+                    setTimeout(createPlayers, 300);
+                }
+            }
+        }
+
+        let keys = {};
+
+        function createPlayers() {
+            let p1Color = '#FF6B6B';
+            let p2Color = '#4FC3F7';
+
+            player1 = new Player(200, STAGE_HEIGHT - GROUND_HEIGHT - 70, p1Color, selectedChars.p1, p1Controls, true);
+            player2 = new Player(950, STAGE_HEIGHT - GROUND_HEIGHT - 70, p2Color, selectedChars.p2, p2Controls, false);
+
+            if (selectedChars.p2 === '深蓝') {
+                player2.skillCDs.skill3 = 20000;
+            }
+
+            gameRunning = true;
+            isSelecting = false;
+            lastTime = 0;
+            document.getElementById('characterSelect').style.display = 'none';
+
+            document.querySelector('.playerInfo h3').style.color = p1Color;
+            document.querySelector('.playerInfo h3').textContent = selectedChars.p1 + ' (P1)';
+
+            document.querySelectorAll('.playerInfo')[1].querySelector('h3').style.color = p2Color;
+            document.querySelectorAll('.playerInfo')[1].querySelector('h3').textContent = selectedChars.p2 + ' (P2)';
+
+            document.getElementById('p1Bar').style.backgroundColor = p1Color;
+            document.getElementById('p2Bar').style.backgroundColor = p2Color;
+
+            let p1ControlsHTML = '';
+            let p2ControlsHTML = '';
+
+            if (selectedChars.p1 === '威龙') {
+                p1ControlsHTML = `
+                    <p><strong>威龙 (P1):</strong></p>
+                    <p>AD - 移动 | W - 跳跃(可双跳) | S - 防护</p>
+                    <p>空格 - 普攻(爪刀) | 1 - 磁吸炸弹 | 2 - 喷气 | 3 - 虎蹲炮</p>
+                `;
+            } else if (selectedChars.p1 === '深蓝') {
+                p1ControlsHTML = `
+                    <p><strong>深蓝 (P1):</strong></p>
+                    <p>AD - 移动 | W - 跳跃(可双跳) | S - 防护</p>
+                    <p>空格 - 普攻(战术匕首) | 1 - 铁丝网 | 2 - 钩爪 | 3 - 盾牌</p>
+                `;
+            } else {
+                p1ControlsHTML = `
+                    <p><strong>银翼 (P1):</strong></p>
+                    <p>AD - 移动 | W - 跳跃(可双跳) | S - 防护</p>
+                    <p>空格 - 普攻(小刀) | 1 - EMP | 2 - 飞鸟 | 3 - 硬控</p>
+                `;
+            }
+
+            if (selectedChars.p2 === '威龙') {
+                p2ControlsHTML = `
+                    <p><strong>威龙 (P2):</strong></p>
+                    <p>JL - 移动 | I - 跳跃(可双跳) | K - 防护</p>
+                    <p>Enter - 普攻(爪刀) | 1 - 磁吸炸弹 | 2 - 喷气 | 3 - 虎蹲炮</p>
+                `;
+            } else if (selectedChars.p2 === '深蓝') {
+                p2ControlsHTML = `
+                    <p><strong>深蓝 (P2):</strong></p>
+                    <p>JL - 移动 | I - 跳跃(可双跳) | K - 防护</p>
+                    <p>Enter - 普攻(战术匕首) | 1 - 铁丝网 | 2 - 钩爪 | 3 - 盾牌</p>
+                `;
+            } else {
+                p2ControlsHTML = `
+                    <p><strong>银翼 (P2):</strong></p>
+                    <p>JL - 移动 | I - 跳跃(可双跳) | K - 防护</p>
+                    <p>Enter - 普攻(小刀) | 1 - EMP | 2 - 飞鸟 | 3 - 硬控</p>
+                `;
+            }
+
+            document.getElementById('p1Controls').innerHTML = p1ControlsHTML;
+            document.getElementById('p2Controls').innerHTML = p2ControlsHTML;
+
+            document.getElementById('p1cd1').textContent = Math.ceil(player1.skillCDs.skill1 / 1000);
+            document.getElementById('p1cd2').textContent = Math.ceil(player1.skillCDs.skill2 / 1000);
+            document.getElementById('p1cd3').textContent = Math.ceil(player1.skillCDs.skill3 / 1000);
+
+            document.getElementById('p2cd1').textContent = Math.ceil(player2.skillCDs.skill1 / 1000);
+            document.getElementById('p2cd2').textContent = Math.ceil(player2.skillCDs.skill2 / 1000);
+            document.getElementById('p2cd3').textContent = Math.ceil(player2.skillCDs.skill3 / 1000);
+
+            if (selectedChars.p1 === '威龙') {
+                document.getElementById('p1skill1Name').textContent = '磁吸炸弹';
+                document.getElementById('p1skill2Name').textContent = '喷气';
+                document.getElementById('p1skill3Name').textContent = '虎蹲炮';
+            } else if (selectedChars.p1 === '深蓝') {
+                document.getElementById('p1skill1Name').textContent = '铁丝网';
+                document.getElementById('p1skill2Name').textContent = '钩爪';
+                document.getElementById('p1skill3Name').textContent = '盾牌';
+            } else {
+                document.getElementById('p1skill1Name').textContent = 'EMP';
+                document.getElementById('p1skill2Name').textContent = '飞鸟';
+                document.getElementById('p1skill3Name').textContent = '硬控';
+            }
+
+            if (selectedChars.p2 === '威龙') {
+                document.getElementById('p2skill1Name').textContent = '磁吸炸弹';
+                document.getElementById('p2skill2Name').textContent = '喷气';
+                document.getElementById('p2skill3Name').textContent = '虎蹲炮';
+            } else if (selectedChars.p2 === '深蓝') {
+                document.getElementById('p2skill1Name').textContent = '铁丝网';
+                document.getElementById('p2skill2Name').textContent = '钩爪';
+                document.getElementById('p2skill3Name').textContent = '盾牌';
+            } else {
+                document.getElementById('p2skill1Name').textContent = 'EMP';
+                document.getElementById('p2skill2Name').textContent = '飞鸟';
+                document.getElementById('p2skill3Name').textContent = '硬控';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (isSelecting) {
+                if (!p1Ready) {
+                    if (e.key === 'a' || e.key === 'A') {
+                        document.querySelectorAll('#p1Options .characterCard').forEach(card => {
+                            card.classList.remove('selected');
+                        });
+                        let chars = ['威龙', '深蓝', '银翼'];
+                        let currentIndex = chars.indexOf(selectedChars.p1);
+                        let nextIndex = (currentIndex - 1 + chars.length) % chars.length;
+                        document.querySelector(`#p1Options .characterCard[data-char="${chars[nextIndex]}"]`).classList.add('selected');
+                        selectedChars.p1 = chars[nextIndex];
+                        e.preventDefault();
+                    }
+                    if (e.key === 'd' || e.key === 'D') {
+                        document.querySelectorAll('#p1Options .characterCard').forEach(card => {
+                            card.classList.remove('selected');
+                        });
+                        let chars = ['威龙', '深蓝', '银翼'];
+                        let currentIndex = chars.indexOf(selectedChars.p1);
+                        let nextIndex = (currentIndex + 1) % chars.length;
+                        document.querySelector(`#p1Options .characterCard[data-char="${chars[nextIndex]}"]`).classList.add('selected');
+                        selectedChars.p1 = chars[nextIndex];
+                        e.preventDefault();
+                    }
+                    if (e.key === ' ') {
+                        e.preventDefault();
+                        p1Ready = true;
+                        document.getElementById('p1Status').textContent = '已确认!';
+                    }
+                }
+
+                if (!p2Ready) {
+                    if (e.key === 'ArrowLeft') {
+                        document.querySelectorAll('#p2Options .characterCard').forEach(card => {
+                            card.classList.remove('selected');
+                        });
+                        let chars = ['深蓝', '威龙', '银翼'];
+                        let currentIndex = chars.indexOf(selectedChars.p2);
+                        let nextIndex = (currentIndex - 1 + chars.length) % chars.length;
+                        document.querySelector(`#p2Options .characterCard[data-char="${chars[nextIndex]}"]`).classList.add('selected');
+                        selectedChars.p2 = chars[nextIndex];
+                        e.preventDefault();
+                    }
+                    if (e.key === 'ArrowRight') {
+                        document.querySelectorAll('#p2Options .characterCard').forEach(card => {
+                            card.classList.remove('selected');
+                        });
+                        let chars = ['深蓝', '威龙', '银翼'];
+                        let currentIndex = chars.indexOf(selectedChars.p2);
+                        let nextIndex = (currentIndex + 1) % chars.length;
+                        document.querySelector(`#p2Options .characterCard[data-char="${chars[nextIndex]}"]`).classList.add('selected');
+                        selectedChars.p2 = chars[nextIndex];
+                        e.preventDefault();
+                    }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        p2Ready = true;
+                        document.getElementById('p2Status').textContent = '已确认!';
+                    }
+                }
+
+                if (p1Ready && p2Ready) {
+                    setTimeout(createPlayers, 300);
+                }
+
+                return;
+            }
+
+            if (!gameRunning) return;
+
+            keys[e.key] = true;
+
+            if (e.key === player1.controls.attack) {
+                e.preventDefault();
+                if (player1.isControllingBird && player1.bird) {
+                    player1.bird.exploded = true;
+                    player1.bird = null;
+                    player1.isControllingBird = false;
+                } else {
+                    player1.attack(player2);
+                }
+            }
+            if (e.key === player1.controls.skill1) {
+                player1.skill1(player2);
+            }
+            if (e.key === player1.controls.skill2) {
+                player1.skill2(player2);
+            }
+            if (e.key === player1.controls.skill3) {
+                player1.skill3(player2);
+            }
+
+            if (e.key === player2.controls.attack) {
+                e.preventDefault();
+                if (player2.isControllingBird && player2.bird) {
+                    player2.bird.exploded = true;
+                    player2.bird = null;
+                    player2.isControllingBird = false;
+                } else {
+                    player2.attack(player1);
+                }
+            }
+            if (e.key === player2.controls.skill1) {
+                player2.skill1(player1);
+            }
+            if (e.key === player2.controls.skill2) {
+                player2.skill2(player1);
+            }
+            if (e.key === player2.controls.skill3) {
+                player2.skill3(player1);
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+
+            if (player2 && e.key === player2.controls.skill3) {
+                player2.shieldHoldTimer = 0;
+            }
+        });
+        
+        function updateUI() {
+            document.getElementById('p1Bar').style.width = (player1.knockback / MAX_KNOCKBACK * 100) + '%';
+            document.getElementById('p2Bar').style.width = (player2.knockback / MAX_KNOCKBACK * 100) + '%';
+            
+            document.getElementById('p1cd1').textContent = Math.ceil(player1.skillCDs.skill1 / 1000);
+            document.getElementById('p1cd2').textContent = Math.ceil(player1.skillCDs.skill2 / 1000);
+            document.getElementById('p1cd3').textContent = Math.ceil(player1.skillCDs.skill3 / 1000);
+            
+            document.getElementById('p2cd1').textContent = Math.ceil(player2.skillCDs.skill1 / 1000);
+            document.getElementById('p2cd2').textContent = Math.ceil(player2.skillCDs.skill2 / 1000);
+            document.getElementById('p2cd3').textContent = player2.isShieldActive ? '卸下' : Math.ceil(player2.skillCDs.skill3 / 1000);
+        }
+        
+        let lastTime = 0;
+
+        function gameLoop(currentTime) {
+            if (!gameRunning) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            if (lastTime === 0) {
+                lastTime = currentTime;
+            }
+
+            let deltaTime = currentTime - lastTime;
+            if (deltaTime > 100) deltaTime = 16;
+            lastTime = currentTime;
+
+            ctx.fillStyle = '#E6F3FF';
+            ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(0, STAGE_HEIGHT - GROUND_HEIGHT, STAGE_WIDTH, GROUND_HEIGHT);
+
+            ctx.fillStyle = '#388E3C';
+            ctx.fillRect(0, STAGE_HEIGHT - GROUND_HEIGHT, STAGE_WIDTH, 10);
+
+            if (player1 && player2) {
+                player1.update(keys, player2, deltaTime);
+                player2.update(keys, player1, deltaTime);
+
+                player1.draw(ctx);
+                player2.draw(ctx);
+
+                player1.projectiles.forEach(p => p.draw(ctx));
+                player2.projectiles.forEach(p => p.draw(ctx));
+
+                if (player1.wireFence) player1.wireFence.draw(ctx);
+                if (player2.wireFence) player2.wireFence.draw(ctx);
+                
+                if (player1.bird) {
+                    let birdAlive = player1.bird.update(16, player2, player1);
+                    player1.bird.draw(ctx);
+                    if (!birdAlive || player1.bird.exploded) {
+                        player1.bird = null;
+                        player1.isControllingBird = false;
+                    }
+                }
+                if (player2.bird) {
+                    let birdAlive = player2.bird.update(16, player1, player2);
+                    player2.bird.draw(ctx);
+                    if (!birdAlive || player2.bird.exploded) {
+                        player2.bird = null;
+                        player2.isControllingBird = false;
+                    }
+                }
+
+                updateUI();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+        
+        let player1, player2;
+
+        function createRoom() {
+            try {
+                socket = io();
+                socket.emit('create-room', (roomCode) => {
+                    currentRoom = roomCode;
+                    myPlayerIndex = 0;
+                    isHost = true;
+                    isOnlineGame = true;
+                    document.getElementById('lobbyMain').style.display = 'none';
+                    document.getElementById('roomWait').style.display = 'flex';
+                    document.getElementById('roomCodeDisplay').textContent = roomCode;
+                    updatePlayerStatuses([{ id: socket.id, playerIndex: 0, characterSelected: null, ready: false }]);
+                });
+                setupSocketListeners();
+            } catch (e) {
+                alert('连接失败，请确保服务器已启动');
+            }
+        }
+
+        function joinRoom() {
+            const roomCode = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            if (!roomCode) {
+                alert('请输入房间代码');
+                return;
+            }
+            try {
+                socket = io();
+                socket.emit('join-room', roomCode, (response) => {
+                    if (!response.success) {
+                        alert(response.message);
+                        socket.disconnect();
+                        socket = null;
+                        return;
+                    }
+                    currentRoom = roomCode;
+                    myPlayerIndex = response.playerIndex;
+                    isHost = false;
+                    isOnlineGame = true;
+                    document.getElementById('lobbyMain').style.display = 'none';
+                    document.getElementById('roomWait').style.display = 'flex';
+                    document.getElementById('roomCodeDisplay').textContent = roomCode;
+                    setupSocketListeners();
+                });
+            } catch (e) {
+                alert('连接失败，请确保服务器已启动');
+            }
+        }
+
+        function startLocalGame() {
+            isOnlineGame = false;
+            document.getElementById('lobbyScreen').style.display = 'none';
+            document.getElementById('characterSelect').style.display = 'flex';
+        }
+
+        function updatePlayerStatuses(players) {
+            const container = document.getElementById('playerStatuses');
+            container.innerHTML = '';
+            players.forEach((player, idx) => {
+                const div = document.createElement('div');
+                div.className = 'playerStatus ' + (player.ready ? 'ready' : 'waiting');
+                div.textContent = `玩家 ${idx + 1}: ${player.characterSelected ? '已选择角色' : '等待...'} ${player.ready ? '(已准备)' : ''}`;
+                container.appendChild(div);
+            });
+        }
+
+        function setupSocketListeners() {
+            socket.on('player-joined', (players) => {
+                roomPlayers = players;
+                updatePlayerStatuses(players);
+                if (players.length === 2) {
+                    document.getElementById('roomWait').style.display = 'none';
+                    document.getElementById('characterSelect').style.display = 'flex';
+                    if (myPlayerIndex === 1) {
+                        document.getElementById('player1Select').style.display = 'none';
+                    } else {
+                        document.getElementById('player2Select').style.display = 'none';
+                    }
+                }
+            });
+
+            socket.on('character-selected', (players) => {
+                roomPlayers = players;
+                updatePlayerStatuses(players);
+                players.forEach((p, idx) => {
+                    if (p.characterSelected && idx !== myPlayerIndex) {
+                        const otherChar = p.characterSelected;
+                        const myCharIndex = idx === 0 ? 2 : 1;
+                        if (idx === 0) {
+                            selectedChars.p2 = otherChar;
+                        } else {
+                            selectedChars.p1 = otherChar;
+                        }
+                    }
+                });
+            });
+
+            socket.on('player-ready', (players) => {
+                roomPlayers = players;
+                updatePlayerStatuses(players);
+            });
+
+            socket.on('start-game', (players) => {
+                roomPlayers = players;
+                document.getElementById('lobbyScreen').style.display = 'none';
+                document.getElementById('characterSelect').style.display = 'none';
+                selectedChars = {
+                    p1: players[0].characterSelected,
+                    p2: players[1].characterSelected
+                };
+                createPlayers();
+            });
+
+            socket.on('receive-input', (inputData) => {
+                if (!isHost) return;
+                inputBuffer.push(inputData);
+            });
+
+            socket.on('game-state-synced', (state) => {
+                remoteGameState = state;
+            });
+
+            socket.on('player-left', (playerId) => {
+                alert('对方玩家离开');
+                location.reload();
+            });
+
+            socket.on('disconnect', () => {
+                alert('连接断开');
+                location.reload();
+            });
+        }
+
+        function serializePlayer(player) {
+            return {
+                x: player.x, y: player.y,
+                velX: player.velX, velY: player.velY,
+                facingRight: player.facingRight,
+                isAttacking: player.isAttacking,
+                isBlocking: player.isBlocking,
+                isShieldActive: player.isShieldActive,
+                isJetpacking: player.isJetpacking,
+                isControllingBird: player.isControllingBird,
+                isEMPEffected: player.isEMPEffected,
+                isKnockedDown: player.isKnockedDown,
+                isStunned: player.isStunned,
+                knockback: player.knockback,
+                skillCDs: { ...player.skillCDs },
+                name: player.name
+            };
+        }
+
+        function deserializePlayer(data, player) {
+            player.x = data.x;
+            player.y = data.y;
+            player.velX = data.velX;
+            player.velY = data.velY;
+            player.facingRight = data.facingRight;
+            player.isAttacking = data.isAttacking;
+            player.isBlocking = data.isBlocking;
+            player.isShieldActive = data.isShieldActive;
+            player.isJetpacking = data.isJetpacking;
+            player.isControllingBird = data.isControllingBird;
+            player.isEMPEffected = data.isEMPEffected;
+            player.isKnockedDown = data.isKnockedDown;
+            player.isStunned = data.isStunned;
+            player.knockback = data.knockback;
+            player.skillCDs = { ...data.skillCDs };
+        }
+
+        function sendInput(key, isDown) {
+            if (!isOnlineGame || !socket) return;
+            socket.emit('send-input', currentRoom, { key, isDown, playerIndex: myPlayerIndex, timestamp: Date.now() });
+        }
+
+        function syncGameState() {
+            if (!isOnlineGame || !socket || !isHost) return;
+            const state = {
+                player1: serializePlayer(player1),
+                player2: serializePlayer(player2)
+            };
+            socket.emit('sync-game-state', currentRoom, state);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (isOnlineGame) {
+                sendInput(e.key, true);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (isOnlineGame) {
+                sendInput(e.key, false);
+            }
+        });
+
+        let originalLastTime = 0;
+        let syncTimer = 0;
+        
+        const originalStartGame = startGame;
+        startGame = function() {
+            originalStartGame();
+            if (!isOnlineGame) {
+                document.getElementById('lobbyScreen').style.display = 'none';
+            } else {
+                document.getElementById('lobbyScreen').style.display = 'flex';
+                document.getElementById('characterSelect').style.display = 'none';
+            }
+        };
+
+        const originalGameLoop = gameLoop;
+        gameLoop = function(currentTime) {
+            if (gameRunning) {
+                if (isOnlineGame && isHost) {
+                    while (inputBuffer.length > 0) {
+                        const input = inputBuffer.shift();
+                        keys[input.key] = input.isDown;
+                    }
+                } else if (isOnlineGame && !isHost && remoteGameState) {
+                    if (remoteGameState.player1) deserializePlayer(remoteGameState.player1, player1);
+                    if (remoteGameState.player2) deserializePlayer(remoteGameState.player2, player2);
+                }
+            }
+            
+            originalGameLoop(currentTime);
+            
+            if (isOnlineGame && isHost && gameRunning) {
+                syncTimer += (currentTime - (originalLastTime || currentTime));
+                if (syncTimer > 50) {
+                    syncGameState();
+                    syncTimer = 0;
+                }
+            }
+            originalLastTime = currentTime;
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLocalFile = window.location.protocol === 'file:';
+            
+            if (isLocalFile) {
+                document.getElementById('lobbyScreen').style.display = 'none';
+                startGame();
+            } else {
+                document.getElementById('lobbyScreen').style.display = 'flex';
+                document.getElementById('characterSelect').style.display = 'none';
+                requestAnimationFrame(gameLoop);
+            }
+        });
+    </script>
+</body>
+</html>
