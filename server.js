@@ -31,13 +31,19 @@ io.on('connection', (socket) => {
 
   socket.on('create-room', (callback) => {
     const roomId = generateRoomId();
+    socket.join(roomId);
     rooms.set(roomId, {
-      players: [],
+      players: [{ 
+        id: socket.id, 
+        playerIndex: 0,
+        characterSelected: null,
+        ready: false
+      }],
       gameStarted: false,
       gameState: null
     });
-    callback(roomId);
-    console.log('房间创建:', roomId);
+    callback({ success: true, roomId, playerIndex: 0 });
+    console.log('房间创建:', roomId, '创建者:', socket.id);
   });
 
   socket.on('join-room', (roomId, callback) => {
